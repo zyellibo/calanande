@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="225" viewBox="0 0 300 225">
+  <defs>
+    <linearGradient id="goldFill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe77a"/>
+      <stop offset="55%" stop-color="#ffc93c"/>
+      <stop offset="100%" stop-color="#f0a514"/>
+    </linearGradient>
+    <filter id="hardShadow2" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="0" flood-color="#f9f6f0"/>
+      <feDropShadow dx="0" dy="9" stdDeviation="4" flood-color="#13221955"/>
+    </filter>
+  </defs>
+  <!-- Top-left splash rays -->
+  <g stroke="#163022" stroke-width="2.5" stroke-linejoin="round" fill="#ffd247">
+    <path d="M 38 50 L 14 31 C 11 28, 16 23, 20 26 Z"/>
+    <path d="M 50 40 L 35 13 C 33 9, 39 6, 42 11 Z"/>
+    <path d="M 31 64 L 6 57 C 2 55, 4 49, 9 50 Z"/>
+  </g>
+  <!-- Top-right splash rays (tucked closer so they clear the MULAI DARI bar) -->
+  <g stroke="#163022" stroke-width="2.5" stroke-linejoin="round" fill="#ffd247">
+    <path d="M 254 48 L 278 29 C 281 26, 276 21, 272 24 Z"/>
+    <path d="M 242 38 L 256 12 C 258 8, 252 5, 249 10 Z"/>
+    <path d="M 260 62 L 284 54 C 288 52, 286 46, 281 47 Z"/>
+  </g>
+  <!-- Stacked chunky display title -->
+  <g transform="rotate(-3 148 122)" filter="url(#hardShadow2)">
+    <text x="148" y="108" text-anchor="middle"
+      font-family="'Outfit', 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif"
+      font-weight="900" font-size="60" letter-spacing="-1.5"
+      fill="url(#goldFill2)" stroke="#163022" stroke-width="10.5" paint-order="stroke fill" stroke-linejoin="round">SEDUH</text>
+    <text x="148" y="178" text-anchor="middle"
+      font-family="'Outfit', 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif"
+      font-weight="900" font-size="70" letter-spacing="-1"
+      fill="url(#goldFill2)" stroke="#163022" stroke-width="11" paint-order="stroke fill" stroke-linejoin="round">SERU</text>
+  </g>
+</svg>
