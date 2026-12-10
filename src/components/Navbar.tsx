@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn, Menu, Search, ShoppingBag, User, UserPlus } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { LogIn, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { useStore } from '../context/useStore';
 import { WhatsAppIcon } from './Icons';
 import './Navbar.css';
 
@@ -82,21 +82,16 @@ export const Navbar: React.FC = () => {
               type="button"
               className="nav-user-pill"
               onClick={() => setAccountModalOpen(true)}
+              title="Kelola Profil & Lacak Pesanan"
             >
               <User size={14} />
               <span>{user.name.split(' ')[0]}</span>
             </button>
           ) : (
-            <div className="nav-auth-group">
-              <Link to="/login" className="nav-btn-masuk">
-                <LogIn size={13} />
-                <span>Masuk</span>
-              </Link>
-              <Link to="/register" className="nav-btn-daftar">
-                <UserPlus size={13} />
-                <span>Daftar</span>
-              </Link>
-            </div>
+            <Link to="/login" className="nav-btn-masuk">
+              <LogIn size={13} />
+              <span>Masuk</span>
+            </Link>
           )}
 
           <button
@@ -111,8 +106,17 @@ export const Navbar: React.FC = () => {
           </button>
         </div>
 
-        {/* Mobile Actions matching Boards 04 & 11-15 */}
+        {/* Mobile Actions */}
         <div className="nav-mobile-only">
+          <button
+            type="button"
+            className="m-nav-icon-btn"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Cari produk"
+          >
+            <Search size={19} />
+          </button>
+
           <button
             type="button"
             className="m-nav-icon-btn"
@@ -129,16 +133,22 @@ export const Navbar: React.FC = () => {
             onClick={() => (user ? setAccountModalOpen(true) : navigate('/login'))}
             aria-label={user ? 'Akun Saya' : 'Masuk Akun'}
           >
-            <User size={19} />
-          </button>
-
-          <button
-            type="button"
-            className="m-nav-icon-btn"
-            onClick={() => openGeneralWhatsApp()}
-            aria-label="Pesan via WhatsApp"
-          >
-            <WhatsAppIcon size={20} />
+            <User size={19} color={user ? 'var(--accent-forest)' : undefined} />
+            {user && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  top: 2,
+                  right: 2,
+                  width: 7,
+                  height: 7,
+                  borderRadius: 999,
+                  backgroundColor: 'var(--wa-green)',
+                  border: '1.5px solid var(--bg-ivory)',
+                }}
+              />
+            )}
           </button>
 
           <button

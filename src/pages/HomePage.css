@@ -20,14 +20,14 @@
   color: var(--text-ink);
   font-size: 13px;
   font-weight: 500;
-  transition: all 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .hero-tab:hover {
   border-color: var(--accent-forest);
 }
 
-.hero-tab--active {
+.hero-tab.hero-tab--active {
   background-color: var(--accent-forest);
   border-color: var(--accent-forest);
   color: var(--bg-ivory);
@@ -356,7 +356,14 @@
 }
 
 .collection-header .home-section-heading {
-  margin-bottom: 0;
+  margin-bottom: 14px;
+}
+
+.collection-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .more-collections-btn {
@@ -542,9 +549,9 @@
 
 .cat-card__tile--icon {
   background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #dce4de;
-  font-size: 11px;
+  padding: 10px;
 }
 
 /* Social Feed Section */

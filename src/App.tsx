@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
-import { StoreProvider, useStore } from './context/StoreContext';
+import { StoreProvider } from './context/StoreContext';
+import { useStore } from './context/useStore';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { MobileMenuDrawer } from './components/MobileMenuDrawer';
@@ -15,7 +16,6 @@ import { CoffeeGuidePage } from './pages/CoffeeGuidePage';
 import { ContactPage } from './pages/ContactPage';
 import { CartPage } from './pages/CartPage';
 import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -55,7 +55,7 @@ export const App: React.FC = () => {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/register" element={<Navigate to="/login" replace />} />
               <Route path="*" element={<HomePage />} />
             </Routes>
           </main>

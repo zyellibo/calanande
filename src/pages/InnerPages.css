@@ -353,7 +353,7 @@
   flex-wrap: wrap;
 }
 
-/* Auth (Masuk & Daftar) */
+/* Auth (Masuk) */
 .auth-split {
   display: grid;
   grid-template-columns: 1fr 480px;
@@ -467,6 +467,12 @@
   background-color: var(--raised-white);
 }
 
+.account-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 /* Responsive Tablet & Mobile adjustments */
 @media (max-width: 1080px) {
   .story-split,
@@ -497,7 +503,8 @@
   .cart-card {
     padding: 18px;
   }
-  .ship-options-grid {
+  .ship-options-grid,
+  .account-form-grid {
     grid-template-columns: 1fr;
   }
   .ratio-row {

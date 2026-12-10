@@ -1,18 +1,39 @@
 import React, { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { MessageCircle, Minus, Plus, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Minus, Plus, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { PRODUCTS } from '../data/products';
 import { SITE_CONFIG, formatRupiah } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
-import { InstagramIcon, ProductPlaceholderIcon, TikTokIcon } from '../components/Icons';
+import { useStore } from '../context/useStore';
+import { InstagramIcon, TikTokIcon } from '../components/Icons';
 import { ProductCard } from '../components/ProductCard';
+import { ProductVisual } from '../components/ProductVisual';
 import './ProductDetailPage.css';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
-  const product = PRODUCTS.find((p) => p.slug === slug) || PRODUCTS[0];
-  const initialAngle = Number(searchParams.get('angle') || 0);
+  const product = PRODUCTS.find((p) => p.slug === slug);
+  const parsedAngle = Number(searchParams.get('angle') || 0);
+  const initialAngle = Number.isFinite(parsedAngle) ? parsedAngle : 0;
+
+  if (!product) {
+    return (
+      <section className="page-band-ivory" style={{ padding: '72px 24px' }}>
+        <div className="container" style={{ maxWidth: 540, textAlign: 'center' }}>
+          <h1 className="font-display" style={{ fontSize: 34, margin: '0 0 10px' }}>
+            Produk tidak ditemukan
+          </h1>
+          <p style={{ color: 'var(--muted-slate)', margin: '0 0 22px', fontSize: 14.5 }}>
+            Produk yang Anda cari tidak tersedia atau tautan telah berubah.
+          </p>
+          <Link to="/shop" className="btn-forest" style={{ height: 42, padding: '0 22px', fontSize: 13.5 }}>
+            <ArrowLeft size={15} />
+            <span>Kembali ke Katalog</span>
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <ProductDetailContent
@@ -32,11 +53,11 @@ const ProductDetailContent: React.FC<{
   const [activeAngle, setActiveAngle] = useState(
     initialAngle >= 0 && initialAngle < product.images.length ? initialAngle : 0
   );
-  const [selectedVariantId, setSelectedVariantId] = useState(
-    product.variants && product.variants.length > 1
-      ? product.variants[1].id
-      : product.variants?.[0]?.id || 'default'
-  );
+  const defaultVariantId =
+    product.id === 'robusta-200g'
+      ? 'medium'
+      : product.variants?.[0]?.id || 'default';
+  const [selectedVariantId, setSelectedVariantId] = useState(defaultVariantId);
   const [qty, setQty] = useState(1);
 
   const selectedVariant = product.variants?.find((v) => v.id === selectedVariantId);
@@ -50,7 +71,9 @@ const ProductDetailContent: React.FC<{
           <nav className="detail-breadcrumb" aria-label="Breadcrumb">
             <Link to="/shop">Shop</Link>
             <span>/</span>
-            <Link to={`/shop?cat=${product.category}`}>{product.categoryMeta.split('·')[0].trim()}</Link>
+            <Link to={`/shop?cat=${product.category}`}>
+              {product.categoryMeta.split('·')[0].trim()}
+            </Link>
             <span>/</span>
             <span style={{ color: 'var(--text-ink)', fontWeight: 500 }}>{product.name}</span>
           </nav>
@@ -66,31 +89,11 @@ const ProductDetailContent: React.FC<{
                     className="detail-main-stage__img"
                   />
                 ) : (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 12,
-                      color: 'var(--muted-slate)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 64,
-                        height: 64,
-                        borderRadius: 999,
-                        backgroundColor: 'var(--surface-stone)',
-                        border: '1px solid var(--border-hairline)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <ProductPlaceholderIcon type={product.placeholderIcon} size={28} />
-                    </div>
-                    <span style={{ fontSize: 13 }}>Foto Produk Menunggu Aset Resmi</span>
-                  </div>
+                  <ProductVisual
+                    type={product.placeholderIcon}
+                    size="lg"
+                    label={product.availabilityLabel}
+                  />
                 )}
 
                 <div className="detail-halal-pill">
@@ -131,7 +134,12 @@ const ProductDetailContent: React.FC<{
               <p className="detail-summary">{product.detailSummary}</p>
 
               <div className="detail-price-row">
-                <div className="detail-price">{formatRupiah(product.price)}</div>
+                <div
+                  className="detail-price"
+                  style={product.price === null ? { color: 'var(--gold-meta)', fontSize: 18 } : undefined}
+                >
+                  {formatRupiah(product.price)}
+                </div>
                 <div className="detail-avail-pill">
                   <span className="detail-avail-dot" />
                   <span>{product.availabilityLabel}</span>

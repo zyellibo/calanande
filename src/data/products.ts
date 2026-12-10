@@ -290,7 +290,7 @@ export const BREW_METHODS = [
   {
     id: 'tubruk',
     name: 'Tubruk Harian',
-    grind: 'Gilingan Halus [Konfirmasi]',
+    grind: 'Gilingan Halus',
     grindShort: 'Halus',
     coffeeGrams: 12,
     waterMl: 180,
@@ -305,7 +305,7 @@ export const BREW_METHODS = [
   {
     id: 'v60',
     name: 'Pour Over V60',
-    grind: 'Gilingan Sedang [Konfirmasi]',
+    grind: 'Gilingan Sedang',
     grindShort: 'Sedang',
     coffeeGrams: 15,
     waterMl: 225,
@@ -320,7 +320,7 @@ export const BREW_METHODS = [
   {
     id: 'french-press',
     name: 'French Press',
-    grind: 'Gilingan Kasar [Konfirmasi]',
+    grind: 'Gilingan Kasar',
     grindShort: 'Kasar',
     coffeeGrams: 18,
     waterMl: 270,

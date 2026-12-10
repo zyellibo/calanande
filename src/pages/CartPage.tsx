@@ -2,21 +2,24 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
+  MapPin,
   MessageCircle,
   Minus,
   Pencil,
   Plus,
   ShieldCheck,
   ShoppingBag,
+  Tag,
   Trash2,
   Truck,
   User,
+  X,
   Zap,
 } from 'lucide-react';
 import { PRODUCTS } from '../data/products';
 import { SITE_CONFIG, buildWhatsAppUrl, formatRupiah } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
-import { ProductPlaceholderIcon } from '../components/Icons';
+import { useStore, type StoredOrder } from '../context/useStore';
+import { ProductVisual } from '../components/ProductVisual';
 import './InnerPages.css';
 
 export const CartPage: React.FC = () => {
@@ -32,12 +35,16 @@ export const CartPage: React.FC = () => {
     showToast,
   } = useStore();
 
+  const [recipientName, setRecipientName] = useState<string | null>(null);
+  const [recipientWhatsapp, setRecipientWhatsapp] = useState<string | null>(null);
+  const [shippingAddress, setShippingAddress] = useState<string | null>(null);
   const [orderNote, setOrderNote] = useState('');
   const [shipping, setShipping] = useState<'reguler' | 'instan'>('reguler');
   const [payment, setPayment] = useState<'QRIS' | 'Transfer Bank (VA)' | 'Bayar via WhatsApp'>('QRIS');
   const [promoInput, setPromoInput] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
-  const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<keyof typeof SITE_CONFIG.promoCodes | null>(null);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [completedOrder, setCompletedOrder] = useState<StoredOrder | null>(null);
 
   const enrichedCart = useMemo(() => {
     return cart
@@ -60,70 +67,134 @@ export const CartPage: React.FC = () => {
 
   const discount = useMemo(() => {
     if (!appliedPromo) return 0;
-    if (appliedPromo === 'SEDUHSERU') return Math.min(10000, subtotalConfirmed);
-    if (appliedPromo === 'CALANANDE10') return Math.round(subtotalConfirmed * 0.1);
+    const promo = SITE_CONFIG.promoCodes[appliedPromo];
+    if ('discountAmount' in promo) {
+      return Math.min(promo.discountAmount, subtotalConfirmed);
+    }
+    if ('discountPercent' in promo) {
+      return Math.round((subtotalConfirmed * promo.discountPercent) / 100);
+    }
     return 0;
   }, [appliedPromo, subtotalConfirmed]);
 
   const total = Math.max(0, subtotalConfirmed + shippingCost - discount);
 
-  const handleApplyPromo = (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = promoInput.trim().toUpperCase();
+  const applyPromoCode = (rawCode: string) => {
+    const code = rawCode.trim().toUpperCase();
     if (!code) return;
     if (code === 'SEDUHSERU' || code === 'CALANANDE10') {
       setAppliedPromo(code);
-      showToast(`Kode promo ${code} berhasil diterapkan!`);
+      setPromoInput('');
+      showToast(`Kode promo ${code} (${SITE_CONFIG.promoCodes[code].label}) diterapkan!`);
     } else {
       showToast('Kode promo tidak valid. Coba: SEDUHSERU atau CALANANDE10');
     }
   };
 
-  const handleCheckoutWhatsApp = () => {
-    const lines = enrichedCart.map(
+  const handleApplyPromo = (e: React.FormEvent) => {
+    e.preventDefault();
+    applyPromoCode(promoInput);
+  };
+
+  const buildOrderMessage = (ord: {
+    id?: string;
+    items: { name: string; variant?: string; qty: number; price: number | null }[];
+    shippingMethod: string;
+    shippingCost: number;
+    paymentMethod: string;
+    discount: number;
+    total: number;
+    note?: string;
+    recipientName?: string;
+    recipientWhatsapp?: string;
+    shippingAddress?: string;
+  }) => {
+    const lines = ord.items.map(
       (i) =>
-        `- ${i.product.name}${i.variantLabel ? ` (${i.variantLabel})` : ''} x ${i.qty} = ${
-          i.product.price !== null ? formatRupiah(i.product.price * i.qty) : 'Perlu Konfirmasi'
+        `- ${i.name}${i.variant ? ` (${i.variant})` : ''} x ${i.qty} = ${
+          i.price !== null ? formatRupiah(i.price * i.qty) : 'Harga Tanya Admin'
         }`
     );
-    const shippingLabel =
-      shipping === 'reguler' ? 'Pengiriman Reguler (2–3 hari)' : 'Same Day / Kurir Instan';
-    const msg = [
-      `Halo ${SITE_CONFIG.brandName}, saya ingin checkout pesanan:`,
+    return [
+      ord.id
+        ? `Halo ${SITE_CONFIG.brandName}, saya ingin konfirmasi Pesanan #${ord.id}:`
+        : `Halo ${SITE_CONFIG.brandName}, saya ingin checkout pesanan:`,
       ...lines,
-      `Pengiriman: ${shippingLabel} (${formatRupiah(shippingCost)})`,
-      `Metode Bayar: ${payment}`,
-      discount > 0 ? `Diskon (${appliedPromo}): -${formatRupiah(discount)}` : null,
-      `Total Sementara: ${formatRupiah(total)}${
-        hasUnconfirmedItem ? ' (+ item harga konfirmasi)' : ''
+      `Pengiriman: ${ord.shippingMethod} (${formatRupiah(ord.shippingCost)})`,
+      `Metode Bayar: ${ord.paymentMethod}`,
+      ord.discount > 0 ? `Diskon: -${formatRupiah(ord.discount)}` : null,
+      `Total: ${formatRupiah(ord.total)}${
+        ord.items.some((i) => i.price === null) ? ' (+ item konfirmasi admin)' : ''
       }`,
-      orderNote.trim() ? `Catatan: ${orderNote.trim()}` : null,
-      user ? `Akun: ${user.name} (${user.address || user.whatsapp})` : null,
+      ord.recipientName ? `Penerima: ${ord.recipientName}` : null,
+      ord.recipientWhatsapp ? `WhatsApp: ${ord.recipientWhatsapp}` : null,
+      ord.shippingAddress ? `Alamat: ${ord.shippingAddress}` : null,
+      ord.note ? `Catatan: ${ord.note}` : null,
     ]
       .filter(Boolean)
       .join('\n');
-
-    window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
   };
 
-  const handleConfirmPayment = () => {
-    if (enrichedCart.length === 0) return;
-    const ord = placeOrder({
+  const resolvedName = (recipientName ?? user?.name ?? '').trim();
+  const resolvedWa = (recipientWhatsapp ?? user?.whatsapp ?? '').trim();
+  const resolvedAddress = (shippingAddress ?? user?.address ?? '').trim();
+
+  const handleCheckoutWhatsApp = () => {
+    const shippingLabel =
+      shipping === 'reguler' ? 'Pengiriman Reguler (2–3 hari)' : 'Same Day / Kurir Instan';
+    const msg = buildOrderMessage({
       items: enrichedCart.map((i) => ({
         name: i.product.name,
         variant: i.variantLabel,
         qty: i.qty,
         price: i.product.price,
       })),
-      shippingMethod:
-        shipping === 'reguler' ? 'Pengiriman Reguler (2–3 hari)' : 'Same Day / Kurir Instan',
+      shippingMethod: shippingLabel,
       shippingCost,
       paymentMethod: payment,
       discount,
       total,
       note: orderNote.trim() || undefined,
+      recipientName: resolvedName || undefined,
+      recipientWhatsapp: resolvedWa || undefined,
+      shippingAddress: resolvedAddress || undefined,
     });
-    setCompletedOrderId(ord.id);
+    window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
+  };
+
+  const handleConfirmPayment = () => {
+    if (enrichedCart.length === 0) return;
+    if (!resolvedName || !resolvedWa || !resolvedAddress) {
+      setCheckoutError('Lengkapi nama penerima, nomor WhatsApp, dan alamat pengiriman sebelum melanjutkan.');
+      return;
+    }
+    const waDigits = resolvedWa.replace(/[\s\-+]/g, '');
+    if (!/^(08|628)\d{7,12}$/.test(waDigits)) {
+      setCheckoutError('Format nomor WhatsApp tidak valid (cth. 0812xxxxxxxx).');
+      return;
+    }
+    setCheckoutError('');
+    const shippingLabel =
+      shipping === 'reguler' ? 'Pengiriman Reguler (2–3 hari)' : 'Same Day / Kurir Instan';
+    const ord = placeOrder({
+      items: enrichedCart.map((i) => ({
+        productId: i.product.id,
+        name: i.product.name,
+        variant: i.variantLabel,
+        qty: i.qty,
+        price: i.product.price,
+      })),
+      shippingMethod: shippingLabel,
+      shippingCost,
+      paymentMethod: payment,
+      discount,
+      total,
+      note: orderNote.trim() || undefined,
+      recipientName: resolvedName,
+      recipientWhatsapp: resolvedWa,
+      shippingAddress: resolvedAddress,
+    });
+    setCompletedOrder(ord);
     showToast(`Pesanan #${ord.id} berhasil dibuat!`);
   };
 
@@ -140,42 +211,131 @@ export const CartPage: React.FC = () => {
             Keranjang belanja Anda.
           </h1>
           <p className="page-hero-sub">
-            Periksa daftar produk dan pilih metode pengiriman sebelum konfirmasi pembayaran atau
-            WhatsApp.
+            Periksa daftar produk, lengkapi alamat pengiriman, dan pilih metode pembayaran sebelum
+            konfirmasi pesanan.
           </p>
         </div>
       </section>
 
       <section className="page-band-ivory">
         <div className="container">
-          {completedOrderId ? (
-            <div className="cart-card" style={{ maxWidth: 640, margin: '0 auto', textAlign: 'center', padding: 36 }}>
+          {completedOrder ? (
+            <div className="cart-card" style={{ maxWidth: 680, margin: '0 auto', padding: 32 }}>
+              <div style={{ textAlign: 'center', marginBottom: 24 }}>
+                <div
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 999,
+                    backgroundColor: 'var(--accent-soft-sage)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '0 auto 14px',
+                  }}
+                >
+                  <CheckCircle2 size={28} color="var(--accent-forest)" />
+                </div>
+                <h2 className="font-display" style={{ fontSize: 30, margin: '0 0 8px' }}>
+                  Pesanan #{completedOrder.id} Dibuat
+                </h2>
+                <p style={{ color: 'var(--muted-slate)', fontSize: 14, margin: 0 }}>
+                  Status: <strong>{completedOrder.status}</strong> · Metode pembayaran{' '}
+                  <strong>{completedOrder.paymentMethod}</strong>
+                </p>
+              </div>
+
               <div
                 style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 999,
-                  backgroundColor: 'var(--accent-soft-sage)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 14px',
+                  backgroundColor: 'var(--bg-ivory)',
+                  border: '1px solid var(--border-hairline)',
+                  borderRadius: 14,
+                  padding: 18,
+                  marginBottom: 20,
+                  fontSize: 13.5,
                 }}
               >
-                <CheckCircle2 size={28} color="var(--accent-forest)" />
+                <div style={{ fontWeight: 700, marginBottom: 10, color: 'var(--text-ink)' }}>
+                  Ringkasan Pesanan
+                </div>
+                {completedOrder.items.map((item, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      padding: '6px 0',
+                      borderTop: idx === 0 ? 'none' : '1px solid var(--border-hairline)',
+                    }}
+                  >
+                    <span>
+                      {item.name}
+                      {item.variant ? ` (${item.variant})` : ''} × {item.qty}
+                    </span>
+                    <strong>
+                      {item.price !== null ? formatRupiah(item.price * item.qty) : 'Tanya Admin'}
+                    </strong>
+                  </div>
+                ))}
+                <div
+                  style={{
+                    marginTop: 10,
+                    paddingTop: 10,
+                    borderTop: '1px solid var(--border-hairline)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: 15,
+                    fontWeight: 700,
+                    color: 'var(--accent-forest)',
+                  }}
+                >
+                  <span>Total Pembayaran</span>
+                  <span>{formatRupiah(completedOrder.total)}</span>
+                </div>
+                {completedOrder.shippingAddress && (
+                  <div
+                    style={{
+                      marginTop: 12,
+                      paddingTop: 10,
+                      borderTop: '1px solid var(--border-hairline)',
+                      fontSize: 12.5,
+                      color: 'var(--muted-slate)',
+                    }}
+                  >
+                    <div>
+                      <strong>Penerima:</strong> {completedOrder.recipientName} (
+                      {completedOrder.recipientWhatsapp})
+                    </div>
+                    <div>
+                      <strong>Alamat:</strong> {completedOrder.shippingAddress}
+                    </div>
+                    <div>
+                      <strong>Pengiriman:</strong> {completedOrder.shippingMethod}
+                    </div>
+                  </div>
+                )}
               </div>
-              <h2 className="font-display" style={{ fontSize: 30, margin: '0 0 8px' }}>
-                Pesanan #{completedOrderId} Dibuat
-              </h2>
-              <p style={{ color: 'var(--muted-slate)', fontSize: 14, margin: '0 0 20px' }}>
-                Metode pembayaran <strong>{payment}</strong> telah dipilih. Anda dapat memantau
-                status pesanan atau konfirmasi langsung via WhatsApp admin kami.
-              </p>
+
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-forest"
+                  style={{ height: 44, padding: '0 20px', fontSize: 13.5 }}
+                  onClick={() =>
+                    window.open(
+                      buildWhatsAppUrl(buildOrderMessage(completedOrder)),
+                      '_blank',
+                      'noopener,noreferrer'
+                    )
+                  }
+                >
+                  <MessageCircle size={16} />
+                  <span>Konfirmasi Pesanan via WhatsApp</span>
+                </button>
                 <Link
                   to="/shop"
-                  className="btn-forest"
-                  style={{ height: 42, padding: '0 20px', fontSize: 13 }}
+                  className="btn-pill-outline"
+                  style={{ height: 44, padding: '0 20px', fontSize: 13.5 }}
                 >
                   Kembali Belanja
                 </Link>
@@ -183,7 +343,7 @@ export const CartPage: React.FC = () => {
                   <button
                     type="button"
                     className="btn-outline"
-                    style={{ height: 42, padding: '0 18px', fontSize: 13 }}
+                    style={{ height: 44, padding: '0 18px', fontSize: 13 }}
                     onClick={() => setAccountModalOpen(true)}
                   >
                     Lacak Pesanan Saya
@@ -222,7 +382,7 @@ export const CartPage: React.FC = () => {
                       </span>
                     ) : (
                       <span>
-                        Masuk atau buat akun untuk simpan alamat &amp; lacak pesanan otomatis.
+                        Sudah pernah pesan? Masuk untuk isi alamat otomatis &amp; lacak pesanan.
                       </span>
                     )}
                   </div>
@@ -231,27 +391,18 @@ export const CartPage: React.FC = () => {
                       type="button"
                       onClick={() => setAccountModalOpen(true)}
                       className="btn-outline"
-                      style={{ height: 30, padding: '0 12px', fontSize: 12 }}
+                      style={{ height: 32, padding: '0 12px', fontSize: 12 }}
                     >
-                      Kelola Alamat
+                      Kelola Profil
                     </button>
                   ) : (
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <Link
-                        to="/login"
-                        className="btn-outline"
-                        style={{ height: 30, padding: '0 12px', fontSize: 12 }}
-                      >
-                        Masuk
-                      </Link>
-                      <Link
-                        to="/register"
-                        className="btn-forest"
-                        style={{ height: 30, padding: '0 12px', fontSize: 12, borderRadius: 8 }}
-                      >
-                        Daftar
-                      </Link>
-                    </div>
+                    <Link
+                      to="/login"
+                      className="btn-forest"
+                      style={{ height: 32, padding: '0 14px', fontSize: 12 }}
+                    >
+                      Masuk Akun
+                    </Link>
                   )}
                 </div>
 
@@ -289,7 +440,7 @@ export const CartPage: React.FC = () => {
                           {item.product.images[0] ? (
                             <img src={item.product.images[0]} alt={item.product.name} />
                           ) : (
-                            <ProductPlaceholderIcon type={item.product.placeholderIcon} size={22} />
+                            <ProductVisual type={item.product.placeholderIcon} size="sm" />
                           )}
                         </Link>
                         <div>
@@ -303,7 +454,16 @@ export const CartPage: React.FC = () => {
                           >
                             {item.product.name}
                           </Link>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-forest)' }}>
+                          <div
+                            style={{
+                              fontSize: item.product.price !== null ? 14 : 12.5,
+                              fontWeight: 700,
+                              color:
+                                item.product.price !== null
+                                  ? 'var(--accent-forest)'
+                                  : 'var(--gold-meta)',
+                            }}
+                          >
                             {formatRupiah(item.product.price)}
                           </div>
                         </div>
@@ -347,8 +507,6 @@ export const CartPage: React.FC = () => {
                   <div
                     style={{
                       marginTop: 8,
-                      paddingTop: 14,
-                      borderTop: '1px solid var(--border-hairline)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
@@ -364,6 +522,7 @@ export const CartPage: React.FC = () => {
                       value={orderNote}
                       onChange={(e) => setOrderNote(e.target.value)}
                       placeholder="Catatan pesanan (mis. ucapan hadiah atau permintaan pengemasan)..."
+                      aria-label="Catatan pesanan"
                       style={{
                         border: 'none',
                         background: 'transparent',
@@ -372,6 +531,66 @@ export const CartPage: React.FC = () => {
                         fontSize: 12.5,
                         color: 'var(--text-ink)',
                       }}
+                    />
+                  </div>
+                </div>
+
+                {/* Recipient & Shipping Address Card */}
+                <div className="cart-card">
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      marginBottom: 14,
+                    }}
+                  >
+                    <MapPin size={17} color="var(--accent-forest)" />
+                    <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
+                      Data Penerima &amp; Alamat Pengiriman
+                    </h2>
+                  </div>
+
+                  <div className="ship-options-grid" style={{ marginBottom: 12 }}>
+                    <div className="form-field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="checkout-name" className="form-label">
+                        Nama Penerima
+                      </label>
+                      <input
+                        id="checkout-name"
+                        type="text"
+                        className="form-input"
+                        value={recipientName ?? user?.name ?? ''}
+                        onChange={(e) => setRecipientName(e.target.value)}
+                        placeholder={user?.name || 'Nama lengkap penerima'}
+                      />
+                    </div>
+                    <div className="form-field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="checkout-wa" className="form-label">
+                        Nomor WhatsApp
+                      </label>
+                      <input
+                        id="checkout-wa"
+                        type="tel"
+                        className="form-input"
+                        value={recipientWhatsapp ?? user?.whatsapp ?? ''}
+                        onChange={(e) => setRecipientWhatsapp(e.target.value)}
+                        placeholder={user?.whatsapp || '0812xxxxxxxx'}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-field" style={{ marginBottom: 0 }}>
+                    <label htmlFor="checkout-address" className="form-label">
+                      Alamat Pengiriman Lengkap
+                    </label>
+                    <input
+                      id="checkout-address"
+                      type="text"
+                      className="form-input"
+                      value={shippingAddress ?? user?.address ?? ''}
+                      onChange={(e) => setShippingAddress(e.target.value)}
+                      placeholder={user?.address || 'Jalan, nomor rumah, kecamatan, kota, kode pos'}
                     />
                   </div>
                 </div>
@@ -467,12 +686,13 @@ export const CartPage: React.FC = () => {
                   Ringkasan Pembelian
                 </h2>
 
-                <form onSubmit={handleApplyPromo} style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
+                <form onSubmit={handleApplyPromo} style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
                   <input
                     type="text"
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value)}
                     placeholder="Kode promo (cth. SEDUHSERU)"
+                    aria-label="Kode promo"
                     className="form-input"
                     style={{ height: 36, fontSize: 12.5 }}
                   />
@@ -492,6 +712,65 @@ export const CartPage: React.FC = () => {
                     Pakai
                   </button>
                 </form>
+
+                {appliedPromo ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      backgroundColor: 'var(--accent-soft-sage)',
+                      border: '1px solid var(--border-sage)',
+                      borderRadius: 8,
+                      padding: '6px 10px',
+                      fontSize: 12,
+                      color: 'var(--accent-forest)',
+                      marginBottom: 14,
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                      <Tag size={13} />
+                      {appliedPromo} · {SITE_CONFIG.promoCodes[appliedPromo].label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAppliedPromo(null)}
+                      aria-label="Hapus kode promo"
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 2,
+                        display: 'inline-flex',
+                        color: 'var(--accent-forest)',
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
+                    {(Object.keys(SITE_CONFIG.promoCodes) as Array<keyof typeof SITE_CONFIG.promoCodes>).map(
+                      (code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => applyPromoCode(code)}
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            border: '1px dashed var(--border-sage)',
+                            backgroundColor: 'var(--bg-ivory)',
+                            color: 'var(--accent-forest)',
+                          }}
+                        >
+                          Pakai {code}
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
 
                 <div
                   style={{
@@ -518,7 +797,12 @@ export const CartPage: React.FC = () => {
                     <span style={{ color: 'var(--muted-slate)' }}>
                       Diskon {appliedPromo ? `(${appliedPromo})` : ''}
                     </span>
-                    <span style={{ color: discount > 0 ? 'var(--accent-forest)' : 'var(--muted-slate)', fontWeight: 600 }}>
+                    <span
+                      style={{
+                        color: discount > 0 ? 'var(--accent-forest)' : 'var(--muted-slate)',
+                        fontWeight: 600,
+                      }}
+                    >
                       {discount > 0 ? `-${formatRupiah(discount)}` : 'Rp 0'}
                     </span>
                   </div>
@@ -540,7 +824,13 @@ export const CartPage: React.FC = () => {
 
                 {hasUnconfirmedItem && (
                   <p style={{ fontSize: 11.5, color: 'var(--gold-meta)', margin: '0 0 12px' }}>
-                    * Termasuk produk dengan harga konfirmasi admin saat checkout WhatsApp.
+                    * Termasuk produk yang harganya akan dikonfirmasi admin saat verifikasi WhatsApp.
+                  </p>
+                )}
+
+                {checkoutError && (
+                  <p style={{ color: '#b42318', fontSize: 12.5, margin: '0 0 12px' }}>
+                    {checkoutError}
                   </p>
                 )}
 
@@ -551,7 +841,7 @@ export const CartPage: React.FC = () => {
                   style={{ width: '100%', height: 48, fontSize: 14, marginBottom: 10 }}
                 >
                   <ShieldCheck size={17} />
-                  <span>Lanjut ke Pembayaran</span>
+                  <span>Buat Pesanan &amp; Lanjut Bayar</span>
                 </button>
 
                 <button
@@ -561,7 +851,7 @@ export const CartPage: React.FC = () => {
                   style={{ width: '100%', height: 44, fontSize: 13, marginBottom: 12 }}
                 >
                   <MessageCircle size={16} color="var(--accent-forest)" />
-                  <span>Checkout via WhatsApp</span>
+                  <span>Checkout Cepat via WhatsApp</span>
                 </button>
 
                 <p
@@ -572,7 +862,7 @@ export const CartPage: React.FC = () => {
                     margin: 0,
                   }}
                 >
-                  Masuk akun untuk simpan alamat &amp; lacak status pesanan.
+                  Pesanan Anda tersimpan otomatis dan dapat dikonfirmasi via WhatsApp resmi.
                 </p>
               </div>
             </div>

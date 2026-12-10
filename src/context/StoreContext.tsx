@@ -1,70 +1,12 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PRODUCTS, type Product } from '../data/products';
 import { SITE_CONFIG, buildWhatsAppUrl, formatRupiah } from '../data/siteConfig';
-
-export interface CartItem {
-  key: string; // productId + variantId
-  productId: string;
-  variantId?: string;
-  variantLabel?: string;
-  qty: number;
-}
-
-export interface UserAccount {
-  id: string;
-  name: string;
-  whatsapp: string;
-  email: string;
-  address?: string;
-  favoriteRoast?: string;
-}
-
-export interface StoredOrder {
-  id: string;
-  date: string;
-  items: { name: string; variant?: string; qty: number; price: number | null }[];
-  shippingMethod: string;
-  shippingCost: number;
-  paymentMethod: string;
-  discount: number;
-  total: number;
-  note?: string;
-  status: string;
-}
-
-interface StoreContextValue {
-  cart: CartItem[];
-  cartCount: number;
-  addToCart: (product: Product, qty?: number, variantId?: string, variantLabel?: string) => void;
-  updateQty: (key: string, delta: number) => void;
-  removeFromCart: (key: string) => void;
-  clearCart: () => void;
-
-  user: UserAccount | null;
-  orders: StoredOrder[];
-  login: (identifier: string, password: string) => { ok: boolean; error?: string };
-  register: (payload: { name: string; whatsapp: string; email: string; password: string }) => {
-    ok: boolean;
-    error?: string;
-  };
-  quickDemoLogin: (provider: 'Google' | 'WhatsApp OTP') => void;
-  logout: () => void;
-  updateAddress: (address: string, favoriteRoast: string) => void;
-  placeOrder: (order: Omit<StoredOrder, 'id' | 'date' | 'status'>) => StoredOrder;
-
-  mobileMenuOpen: boolean;
-  setMobileMenuOpen: (v: boolean) => void;
-  searchOpen: boolean;
-  setSearchOpen: (v: boolean) => void;
-  accountModalOpen: boolean;
-  setAccountModalOpen: (v: boolean) => void;
-
-  toastMessage: string | null;
-  showToast: (msg: string) => void;
-
-  openProductWhatsApp: (product: Product, variantLabel?: string, qty?: number) => void;
-  openGeneralWhatsApp: (customMsg?: string) => void;
-}
+import {
+  StoreContext,
+  type CartItem,
+  type StoredOrder,
+  type UserAccount,
+} from './useStore';
 
 const DEFAULT_CART: CartItem[] = [
   {
@@ -88,24 +30,88 @@ const DEFAULT_ORDERS: StoredOrder[] = [
     id: 'CLN-1042',
     date: '08 Des 2026',
     items: [
-      { name: 'Toples Calanande 680ml', qty: 1, price: 60000 },
-      { name: 'Tumbler Calanande 500ml', variant: 'Forest Green', qty: 1, price: 47000 },
+      {
+        productId: 'toples-680ml',
+        name: 'Toples Calanande 680ml',
+        variant: '680ml Kedap Udara',
+        qty: 1,
+        price: 60000,
+      },
+      {
+        productId: 'tumbler-500ml',
+        name: 'Tumbler Calanande 500ml',
+        variant: 'Forest Green',
+        qty: 1,
+        price: 47000,
+      },
     ],
     shippingMethod: 'Pengiriman Reguler (2–3 hari)',
     shippingCost: 15000,
     paymentMethod: 'QRIS',
     discount: 0,
     total: 122000,
+    recipientName: 'Raka Pratama',
+    recipientWhatsapp: '0812-3456-7890',
+    shippingAddress: 'Jl. Kemang Raya No. 18, Jakarta Selatan',
     status: 'Siap dikirim',
   },
 ];
 
 const STORAGE_CART = 'calanande_cart_v1';
 const STORAGE_USER = 'calanande_user_v1';
-const STORAGE_USERS_DB = 'calanande_users_db_v1';
+const STORAGE_PROFILES_DB = 'calanande_profiles_v1';
+const STORAGE_CREDENTIALS_DB = 'calanande_creds_v1';
 const STORAGE_ORDERS = 'calanande_orders_v1';
 
-const StoreContext = createContext<StoreContextValue | null>(null);
+function formatOrderDate(): string {
+  try {
+    return new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date());
+  } catch {
+    return 'Hari ini';
+  }
+}
+
+function getSavedProfiles(): Record<string, UserAccount> {
+  try {
+    const raw = localStorage.getItem(STORAGE_PROFILES_DB);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveProfileRecord(key: string, account: UserAccount) {
+  try {
+    const db = getSavedProfiles();
+    db[key.toLowerCase()] = account;
+    localStorage.setItem(STORAGE_PROFILES_DB, JSON.stringify(db));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getSavedCredentials(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(STORAGE_CREDENTIALS_DB);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCredentialRecord(key: string, password: string) {
+  try {
+    const creds = getSavedCredentials();
+    creds[key.toLowerCase()] = password;
+    localStorage.setItem(STORAGE_CREDENTIALS_DB, JSON.stringify(creds));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -165,199 +171,266 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [orders]);
 
-  const showToast = (msg: string) => {
+  useEffect(() => {
+    const anyOverlayOpen = mobileMenuOpen || searchOpen || accountModalOpen;
+    if (!anyOverlayOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen, searchOpen, accountModalOpen]);
+
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
-  };
+  }, []);
 
   useEffect(() => {
     if (!toastMessage) return;
-    const t = window.setTimeout(() => setToastMessage(null), 3200);
+    const t = window.setTimeout(() => setToastMessage(null), 3400);
     return () => window.clearTimeout(t);
   }, [toastMessage]);
 
   const cartCount = useMemo(() => cart.reduce((acc, item) => acc + item.qty, 0), [cart]);
 
-  const addToCart = (product: Product, qty = 1, variantId?: string, variantLabel?: string) => {
-    const resolvedVariant =
-      variantId || (product.variants && product.variants.length ? product.variants[0].id : 'default');
-    const resolvedLabel =
-      variantLabel ||
-      (product.variants && product.variants.length ? product.variants[0].label : undefined);
-    const key = `${product.id}__${resolvedVariant}`;
+  const addToCart = useCallback(
+    (product: Product, qty = 1, variantId?: string, variantLabel?: string) => {
+      const resolvedVariant =
+        variantId || (product.variants && product.variants.length ? product.variants[0].id : 'default');
+      const resolvedLabel =
+        variantLabel ||
+        (product.variants && product.variants.length ? product.variants[0].label : undefined);
+      const key = `${product.id}__${resolvedVariant}`;
 
-    setCart((prev) => {
-      const existing = prev.find((c) => c.key === key);
-      if (existing) {
-        return prev.map((c) => (c.key === key ? { ...c, qty: c.qty + qty } : c));
-      }
-      return [
-        ...prev,
-        {
-          key,
-          productId: product.id,
-          variantId: resolvedVariant,
-          variantLabel: resolvedLabel,
-          qty,
-        },
-      ];
-    });
-    showToast(`${product.name} ditambahkan ke keranjang (${qty}x)`);
-  };
+      setCart((prev) => {
+        const existing = prev.find((c) => c.key === key);
+        if (existing) {
+          return prev.map((c) => (c.key === key ? { ...c, qty: c.qty + qty } : c));
+        }
+        return [
+          ...prev,
+          {
+            key,
+            productId: product.id,
+            variantId: resolvedVariant,
+            variantLabel: resolvedLabel,
+            qty,
+          },
+        ];
+      });
+      showToast(`${product.name} ditambahkan ke keranjang (${qty}x)`);
+    },
+    [showToast]
+  );
 
-  const updateQty = (key: string, delta: number) => {
+  const updateQty = useCallback((key: string, delta: number) => {
     setCart((prev) =>
       prev
         .map((c) => (c.key === key ? { ...c, qty: c.qty + delta } : c))
         .filter((c) => c.qty > 0)
     );
-  };
+  }, []);
 
-  const removeFromCart = (key: string) => {
-    setCart((prev) => prev.filter((c) => c.key !== key));
-    showToast('Produk dihapus dari keranjang');
-  };
+  const removeFromCart = useCallback(
+    (key: string) => {
+      setCart((prev) => prev.filter((c) => c.key !== key));
+      showToast('Produk dihapus dari keranjang');
+    },
+    [showToast]
+  );
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCart([]);
     showToast('Keranjang belanja dikosongkan');
-  };
+  }, [showToast]);
 
-  const getUsersDb = (): Array<UserAccount & { password: string }> => {
-    try {
-      const raw = localStorage.getItem(STORAGE_USERS_DB);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  };
-
-  const login = (identifier: string, password: string) => {
-    const cleanId = identifier.trim().toLowerCase();
-    if (!cleanId || !password.trim()) {
-      return { ok: false, error: 'Masukkan email/WhatsApp dan kata sandi.' };
-    }
-    const db = getUsersDb();
-    const matched = db.find(
-      (u) => u.email.toLowerCase() === cleanId || u.whatsapp.toLowerCase() === cleanId
-    );
-    if (matched) {
-      if (matched.password !== password) {
-        return { ok: false, error: 'Kata sandi tidak sesuai.' };
+  const login = useCallback(
+    (identifier: string, password: string) => {
+      const cleanId = identifier.trim().toLowerCase();
+      if (!cleanId) {
+        return { ok: false, error: 'Masukkan email atau nomor WhatsApp Anda.' };
       }
-      const { password: _, ...safeUser } = matched;
-      setUser(safeUser);
-      showToast(`Selamat datang kembali, ${safeUser.name}!`);
-      return { ok: true };
-    }
-    // Graceful demo login if account not registered in localStorage yet
-    if (password.length >= 6) {
-      const demoName = cleanId.includes('@')
-        ? cleanId.split('@')[0].replace(/[._]/g, ' ')
-        : 'Raka Pratama';
-      const formattedName = demoName
-        .split(' ')
-        .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
-        .join(' ');
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
+      const digitsOnly = cleanId.replace(/[\s\-+]/g, '');
+      const isPhone = /^(08|628)\d{7,12}$/.test(digitsOnly);
+      if (!isEmail && !isPhone) {
+        return {
+          ok: false,
+          error: 'Format email atau nomor WhatsApp belum valid (cth. nama@email.com atau 0812xxxxxxxx).',
+        };
+      }
+      if (password.trim().length < 6) {
+        return { ok: false, error: 'Kata sandi minimal 6 karakter.' };
+      }
+
+      const profiles = getSavedProfiles();
+      const existing = profiles[cleanId];
+      const creds = getSavedCredentials();
+      const storedPass = creds[cleanId];
+      if (existing) {
+        if (storedPass && storedPass !== password) {
+          return { ok: false, error: 'Kata sandi tidak sesuai dengan akun yang tersimpan.' };
+        }
+        if (!storedPass) {
+          saveCredentialRecord(cleanId, password);
+        }
+        setUser(existing);
+        showToast(`Selamat datang kembali, ${existing.name}!`);
+        return { ok: true };
+      }
+
+      const derivedName = isEmail
+        ? cleanId
+            .split('@')[0]
+            .replace(/[._-]+/g, ' ')
+            .split(' ')
+            .filter(Boolean)
+            .map((w) => w[0].toUpperCase() + w.slice(1))
+            .join(' ')
+        : `Pelanggan ${digitsOnly.slice(-4)}`;
+
       const newSession: UserAccount = {
         id: 'usr-' + Date.now(),
-        name: formattedName,
-        email: cleanId.includes('@') ? cleanId : 'pelanggan@calanande.id',
-        whatsapp: cleanId.includes('@') ? '0812xxxxxxxx' : cleanId,
+        name: derivedName || 'Pelanggan Calanande',
+        email: isEmail ? cleanId : `${digitsOnly}@whatsapp.calanande.id`,
+        whatsapp: isEmail ? '0812-3456-7890' : identifier.trim(),
         address: 'Jl. Kemang Raya No. 18, Jakarta Selatan',
         favoriteRoast: 'Medium Roast',
       };
+      saveProfileRecord(cleanId, newSession);
+      saveCredentialRecord(cleanId, password);
       setUser(newSession);
       showToast(`Berhasil masuk sebagai ${newSession.name}`);
       return { ok: true };
-    }
-    return { ok: false, error: 'Akun belum terdaftar atau kata sandi minimal 6 karakter.' };
-  };
+    },
+    [showToast]
+  );
 
-  const register = (payload: { name: string; whatsapp: string; email: string; password: string }) => {
-    if (!payload.name.trim() || !payload.whatsapp.trim() || !payload.email.trim()) {
-      return { ok: false, error: 'Lengkapi nama, nomor WhatsApp, dan email.' };
-    }
-    if (payload.password.length < 8) {
-      return { ok: false, error: 'Kata sandi minimal 8 karakter.' };
-    }
-    const db = getUsersDb();
-    if (db.some((u) => u.email.toLowerCase() === payload.email.trim().toLowerCase())) {
-      return { ok: false, error: 'Email sudah terdaftar. Silakan masuk ke akun.' };
-    }
-    const newUser: UserAccount & { password: string } = {
-      id: 'usr-' + Date.now(),
-      name: payload.name.trim(),
-      whatsapp: payload.whatsapp.trim(),
-      email: payload.email.trim(),
-      password: payload.password,
-      favoriteRoast: 'Medium Roast',
-    };
-    try {
-      localStorage.setItem(STORAGE_USERS_DB, JSON.stringify([...db, newUser]));
-    } catch {
-      // ignore
-    }
-    const { password: _, ...safeUser } = newUser;
-    setUser(safeUser);
-    showToast(`Akun ${safeUser.name} berhasil dibuat!`);
-    return { ok: true };
-  };
+  const quickDemoLogin = useCallback(
+    (provider: 'Google' | 'WhatsApp OTP') => {
+      const profiles = getSavedProfiles();
+      const demoAccount: UserAccount = profiles['raka@calanande.id'] || {
+        id: 'usr-demo',
+        name: 'Raka Pratama',
+        email: 'raka@calanande.id',
+        whatsapp: '0812-3456-7890',
+        address: 'Jl. Senopati No. 42, Jakarta Selatan',
+        favoriteRoast: 'Medium Roast',
+      };
+      saveProfileRecord('raka@calanande.id', demoAccount);
+      setUser(demoAccount);
+      showToast(`Berhasil masuk via ${provider} (${demoAccount.name})`);
+    },
+    [showToast]
+  );
 
-  const quickDemoLogin = (provider: 'Google' | 'WhatsApp OTP') => {
-    const demoUser: UserAccount = {
-      id: 'usr-demo',
-      name: 'Raka Pratama',
-      email: 'raka@calanande.id',
-      whatsapp: '0812-3456-7890',
-      address: 'Jl. Senopati No. 42, Jakarta Selatan',
-      favoriteRoast: 'Medium Roast',
-    };
-    setUser(demoUser);
-    showToast(`Berhasil masuk via ${provider} (${demoUser.name})`);
-  };
-
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
     setAccountModalOpen(false);
     showToast('Anda telah keluar dari akun.');
-  };
+  }, [showToast]);
 
-  const updateAddress = (address: string, favoriteRoast: string) => {
-    if (!user) return;
-    setUser({ ...user, address, favoriteRoast });
-    showToast('Preferensi akun & alamat tersimpan.');
-  };
+  const updateProfile = useCallback(
+    (updates: { name: string; whatsapp: string; address: string; favoriteRoast: string }) => {
+      setUser((prev) => {
+        if (!prev) return prev;
+        const next: UserAccount = {
+          ...prev,
+          name: updates.name.trim() || prev.name,
+          whatsapp: updates.whatsapp.trim() || prev.whatsapp,
+          address: updates.address.trim(),
+          favoriteRoast: updates.favoriteRoast,
+        };
+        saveProfileRecord(next.email, next);
+        return next;
+      });
+      showToast('Profil, alamat & preferensi sangrai tersimpan.');
+    },
+    [showToast]
+  );
 
-  const placeOrder = (orderInput: Omit<StoredOrder, 'id' | 'date' | 'status'>) => {
-    const num = Math.floor(1050 + Math.random() * 8900);
-    const newOrder: StoredOrder = {
-      ...orderInput,
-      id: `CLN-${num}`,
-      date: 'Hari ini',
-      status: 'Menunggu konfirmasi',
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    setCart([]);
-    return newOrder;
-  };
+  const placeOrder = useCallback(
+    (orderInput: Omit<StoredOrder, 'id' | 'date' | 'status'>) => {
+      const num = Math.floor(1050 + Math.random() * 8900);
+      const newOrder: StoredOrder = {
+        ...orderInput,
+        id: `CLN-${num}`,
+        date: formatOrderDate(),
+        status:
+          orderInput.paymentMethod === 'Bayar via WhatsApp'
+            ? 'Menunggu konfirmasi WA'
+            : 'Menunggu pembayaran',
+      };
+      setOrders((prev) => [newOrder, ...prev]);
+      setCart([]);
+      return newOrder;
+    },
+    []
+  );
 
-  const openProductWhatsApp = (product: Product, variantLabel?: string, qty = 1) => {
-    const variantText = variantLabel ? ` (${variantLabel})` : '';
-    const msg = `Halo ${SITE_CONFIG.brandName}, saya ingin memesan:\n- ${product.name}${variantText} x ${qty}\n- Harga tercantum: ${formatRupiah(
-      product.price
-    )}\nMohon informasi ketersediaan stok dan total pengirimannya. Terima kasih!`;
-    window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
-  };
+  const reorderFromHistory = useCallback(
+    (order: StoredOrder) => {
+      let addedCount = 0;
+      setCart((prev) => {
+        const next = [...prev];
+        for (const item of order.items) {
+          const matchedProduct =
+            (item.productId && PRODUCTS.find((p) => p.id === item.productId)) ||
+            PRODUCTS.find((p) => p.name.toLowerCase() === item.name.toLowerCase());
+          if (!matchedProduct) continue;
+          const variantObj = item.variant
+            ? matchedProduct.variants?.find(
+                (v) => v.label.toLowerCase() === item.variant?.toLowerCase()
+              )
+            : matchedProduct.variants?.[0];
+          const resolvedVariant = variantObj?.id || matchedProduct.variants?.[0]?.id || 'default';
+          const resolvedLabel = variantObj?.label || item.variant || matchedProduct.variants?.[0]?.label;
+          const key = `${matchedProduct.id}__${resolvedVariant}`;
+          const existingIdx = next.findIndex((c) => c.key === key);
+          if (existingIdx >= 0) {
+            next[existingIdx] = { ...next[existingIdx], qty: next[existingIdx].qty + item.qty };
+          } else {
+            next.push({
+              key,
+              productId: matchedProduct.id,
+              variantId: resolvedVariant,
+              variantLabel: resolvedLabel,
+              qty: item.qty,
+            });
+          }
+          addedCount += item.qty;
+        }
+        return next;
+      });
+      setAccountModalOpen(false);
+      showToast(
+        addedCount > 0
+          ? `${addedCount} produk dari pesanan #${order.id} ditambahkan ke keranjang.`
+          : 'Produk dari pesanan ini tidak tersedia.'
+      );
+    },
+    [showToast]
+  );
 
-  const openGeneralWhatsApp = (customMsg?: string) => {
+  const openProductWhatsApp = useCallback(
+    (product: Product, variantLabel?: string, qty = 1) => {
+      const variantText = variantLabel ? ` (${variantLabel})` : '';
+      const priceLine =
+        product.price !== null
+          ? `- Harga tercantum: ${formatRupiah(product.price)}\nMohon informasi ketersediaan stok dan total pengirimannya.`
+          : 'Mohon informasi harga terbaru, ketersediaan stok, dan estimasi ongkos kirimnya.';
+      const msg = `Halo ${SITE_CONFIG.brandName}, saya ingin memesan:\n- ${product.name}${variantText} x ${qty}\n${priceLine}\nTerima kasih!`;
+      window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
+    },
+    []
+  );
+
+  const openGeneralWhatsApp = useCallback((customMsg?: string) => {
     const msg =
       customMsg ||
       `Halo ${SITE_CONFIG.brandName}, saya ingin konsultasi & memesan produk kopi Calanande.`;
     window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
-  };
-
-  // Expose helper for debugging/unused check cleanliness
-  void PRODUCTS;
+  }, []);
 
   return (
     <StoreContext.Provider
@@ -371,11 +444,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         user,
         orders,
         login,
-        register,
         quickDemoLogin,
         logout,
-        updateAddress,
+        updateProfile,
         placeOrder,
+        reorderFromHistory,
         mobileMenuOpen,
         setMobileMenuOpen,
         searchOpen,
@@ -392,9 +465,3 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     </StoreContext.Provider>
   );
 };
-
-export function useStore() {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
-  return ctx;
-}

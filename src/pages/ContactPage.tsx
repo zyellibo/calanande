@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { SITE_CONFIG, buildWhatsAppUrl } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
+import { useStore } from '../context/useStore';
 import { ChannelChips } from '../components/ChannelChips';
 import './InnerPages.css';
 
@@ -33,10 +33,10 @@ export const ContactPage: React.FC = () => {
   };
 
   const infoItems = [
-    { label: 'WhatsApp Resmi', value: `[${SITE_CONFIG.channels.whatsappDisplay}]` },
-    { label: 'Email Layanan', value: `[${SITE_CONFIG.channels.emailDisplay}]` },
-    { label: 'Jam Operasional', value: `[${SITE_CONFIG.channels.hoursDisplay}]` },
-    { label: 'Alamat / Studio', value: `[${SITE_CONFIG.channels.addressDisplay}]` },
+    { label: 'WhatsApp Resmi', value: SITE_CONFIG.channels.whatsappDisplay },
+    { label: 'Email Layanan', value: SITE_CONFIG.channels.emailDisplay },
+    { label: 'Jam Operasional', value: SITE_CONFIG.channels.hoursDisplay },
+    { label: 'Alamat / Studio', value: SITE_CONFIG.channels.addressDisplay },
   ];
 
   return (

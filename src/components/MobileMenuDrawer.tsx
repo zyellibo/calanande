@@ -1,12 +1,13 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronRight, LogIn, MessageCircle, ShoppingBag, User, UserPlus, X } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { ChevronRight, LogIn, MessageCircle, Search, ShoppingBag, User, X } from 'lucide-react';
+import { useStore } from '../context/useStore';
 
 export const MobileMenuDrawer: React.FC = () => {
   const {
     mobileMenuOpen,
     setMobileMenuOpen,
+    setSearchOpen,
     cartCount,
     user,
     setAccountModalOpen,
@@ -45,7 +46,7 @@ export const MobileMenuDrawer: React.FC = () => {
       aria-modal="true"
       aria-label="Menu Navigasi Mobile"
     >
-      {/* Header matching Board 22 */}
+      {/* Header */}
       <div
         style={{
           height: 64,
@@ -106,8 +107,8 @@ export const MobileMenuDrawer: React.FC = () => {
         </button>
       </div>
 
-      {/* Menu Body matching Board 22 */}
-      <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Menu Body */}
+      <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* Account Access Card */}
         <div
           style={{
@@ -135,104 +136,84 @@ export const MobileMenuDrawer: React.FC = () => {
                 style={{ width: '100%', height: 42, borderRadius: 10, fontSize: 13 }}
               >
                 <User size={15} />
-                <span>Lihat Alamat & Lacak Pesanan</span>
+                <span>Lihat Alamat &amp; Lacak Pesanan</span>
               </button>
             </>
           ) : (
             <>
               <div className="font-display" style={{ fontSize: 21, color: 'var(--text-ink)' }}>
-                Akses Akun Calanande
+                Akun Calanande
               </div>
-              <p style={{ margin: '4px 0 14px', fontSize: 12, color: 'var(--muted-slate)' }}>
-                Masuk untuk lihat pesanan atau daftar akun baru.
+              <p style={{ margin: '4px 0 14px', fontSize: 12.5, color: 'var(--muted-slate)' }}>
+                Masuk untuk menyimpan alamat pengiriman dan memantau pesanan Anda.
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => go('/login')}
-                  style={{
-                    height: 42,
-                    borderRadius: 10,
-                    backgroundColor: 'var(--raised-white)',
-                    border: '1px solid var(--border-hairline)',
-                    color: 'var(--text-ink)',
-                    fontWeight: 600,
-                    fontSize: 13,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <LogIn size={15} />
-                  <span>Masuk</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => go('/register')}
-                  style={{
-                    height: 42,
-                    borderRadius: 10,
-                    backgroundColor: 'var(--accent-forest)',
-                    border: '1px solid var(--accent-forest)',
-                    color: 'var(--bg-ivory)',
-                    fontWeight: 600,
-                    fontSize: 13,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <UserPlus size={15} />
-                  <span>Daftar Akun</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => go('/login')}
+                className="btn-forest"
+                style={{
+                  width: '100%',
+                  height: 42,
+                  borderRadius: 10,
+                  fontSize: 13.5,
+                }}
+              >
+                <LogIn size={15} />
+                <span>Masuk ke Akun</span>
+              </button>
             </>
           )}
         </div>
 
-        {/* Cart Quick Link */}
-        <button
-          type="button"
-          onClick={() => go('/cart')}
-          style={{
-            height: 51,
-            padding: '0 16px',
-            borderRadius: 12,
-            backgroundColor: 'var(--raised-white)',
-            border: '1px solid var(--border-hairline)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <span
+        {/* Quick Search & Cart Links */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setSearchOpen(true);
+            }}
             style={{
-              display: 'inline-flex',
+              height: 46,
+              padding: '0 14px',
+              borderRadius: 12,
+              backgroundColor: 'var(--raised-white)',
+              border: '1px solid var(--border-hairline)',
+              display: 'flex',
               alignItems: 'center',
-              gap: 10,
-              fontSize: 14,
+              justifyContent: 'center',
+              gap: 8,
+              fontSize: 13,
               fontWeight: 600,
               color: 'var(--text-ink)',
             }}
           >
-            <ShoppingBag size={18} />
-            <span>Keranjang Belanja</span>
-          </span>
-          <span
+            <Search size={16} color="var(--accent-forest)" />
+            <span>Cari Produk</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => go('/cart')}
             style={{
-              backgroundColor: 'var(--accent-forest)',
-              color: 'var(--bg-ivory)',
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '4px 10px',
-              borderRadius: 999,
+              height: 46,
+              padding: '0 14px',
+              borderRadius: 12,
+              backgroundColor: 'var(--raised-white)',
+              border: '1px solid var(--border-hairline)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--text-ink)',
             }}
           >
-            {cartCount} produk
-          </span>
-        </button>
+            <ShoppingBag size={16} color="var(--accent-forest)" />
+            <span>Keranjang ({cartCount})</span>
+          </button>
+        </div>
 
         {/* Menu Links */}
         <div>
@@ -266,7 +247,7 @@ export const MobileMenuDrawer: React.FC = () => {
           })}
         </div>
 
-        {/* M Menu WA */}
+        {/* WA Button */}
         <button
           type="button"
           onClick={() => {
@@ -287,7 +268,7 @@ export const MobileMenuDrawer: React.FC = () => {
             color: 'var(--text-ink)',
           }}
         >
-          <MessageCircle size={16} />
+          <MessageCircle size={16} color="var(--accent-forest)" />
           <span>Pesan via WhatsApp</span>
         </button>
       </div>

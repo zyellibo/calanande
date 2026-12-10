@@ -1,10 +1,28 @@
-import React, { useState } from 'react';
-import { CheckCircle2, LogOut, MapPin, Package, X } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CheckCircle2, LogOut, MapPin, MessageCircle, Package, RotateCcw, X } from 'lucide-react';
+import { useStore, type StoredOrder, type UserAccount } from '../context/useStore';
 import { formatRupiah } from '../data/siteConfig';
 
 export const AccountModal: React.FC = () => {
-  const { user, orders, accountModalOpen, setAccountModalOpen, updateAddress, logout } = useStore();
+  const {
+    user,
+    orders,
+    accountModalOpen,
+    setAccountModalOpen,
+    updateProfile,
+    reorderFromHistory,
+    openGeneralWhatsApp,
+    logout,
+  } = useStore();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountModalOpen(false);
+    };
+    if (accountModalOpen) window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [accountModalOpen, setAccountModalOpen]);
 
   if (!accountModalOpen || !user) return null;
 
@@ -14,25 +32,45 @@ export const AccountModal: React.FC = () => {
       user={user}
       orders={orders}
       setAccountModalOpen={setAccountModalOpen}
-      updateAddress={updateAddress}
+      updateProfile={updateProfile}
+      reorderFromHistory={reorderFromHistory}
+      openGeneralWhatsApp={openGeneralWhatsApp}
       logout={logout}
     />
   );
 };
 
 const AccountModalContent: React.FC<{
-  user: NonNullable<ReturnType<typeof useStore>['user']>;
-  orders: ReturnType<typeof useStore>['orders'];
+  user: UserAccount;
+  orders: StoredOrder[];
   setAccountModalOpen: (v: boolean) => void;
-  updateAddress: (address: string, favoriteRoast: string) => void;
+  updateProfile: (updates: {
+    name: string;
+    whatsapp: string;
+    address: string;
+    favoriteRoast: string;
+  }) => void;
+  reorderFromHistory: (order: StoredOrder) => void;
+  openGeneralWhatsApp: (customMsg?: string) => void;
   logout: () => void;
-}> = ({ user, orders, setAccountModalOpen, updateAddress, logout }) => {
+}> = ({
+  user,
+  orders,
+  setAccountModalOpen,
+  updateProfile,
+  reorderFromHistory,
+  openGeneralWhatsApp,
+  logout,
+}) => {
+  const navigate = useNavigate();
+  const [name, setName] = useState(user.name);
+  const [whatsapp, setWhatsapp] = useState(user.whatsapp);
   const [address, setAddress] = useState(user.address || 'Jl. Kemang Raya No. 18, Jakarta Selatan');
   const [favoriteRoast, setFavoriteRoast] = useState(user.favoriteRoast || 'Medium Roast');
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    updateAddress(address, favoriteRoast);
+    updateProfile({ name, whatsapp, address, favoriteRoast });
   };
 
   return (
@@ -43,7 +81,7 @@ const AccountModalContent: React.FC<{
       aria-modal="true"
       aria-label="Profil & Lacak Pesanan"
     >
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 580 }}>
         <div
           style={{
             display: 'flex',
@@ -79,7 +117,7 @@ const AccountModalContent: React.FC<{
           </button>
         </div>
 
-        {/* Saved Address & Roast Preference */}
+        {/* Saved Profile, Address & Roast Preference */}
         <form
           onSubmit={handleSave}
           style={{
@@ -94,13 +132,48 @@ const AccountModalContent: React.FC<{
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 13 }}>
             <MapPin size={15} color="var(--accent-forest)" />
-            <span>Alamat Tersimpan & Preferensi Sangrai</span>
+            <span>Profil, Alamat Tersimpan &amp; Preferensi Sangrai</span>
           </div>
+
+          <div className="account-form-grid">
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Nama penerima"
+              aria-label="Nama penerima"
+              style={{
+                height: 38,
+                padding: '0 12px',
+                borderRadius: 8,
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--raised-white)',
+                fontSize: 13,
+              }}
+            />
+            <input
+              type="tel"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              placeholder="Nomor WhatsApp"
+              aria-label="Nomor WhatsApp"
+              style={{
+                height: 38,
+                padding: '0 12px',
+                borderRadius: 8,
+                border: '1px solid var(--border-hairline)',
+                backgroundColor: 'var(--raised-white)',
+                fontSize: 13,
+              }}
+            />
+          </div>
+
           <input
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Masukkan alamat pengiriman lengkap"
+            aria-label="Alamat pengiriman lengkap"
             style={{
               height: 40,
               padding: '0 12px',
@@ -114,6 +187,7 @@ const AccountModalContent: React.FC<{
             <select
               value={favoriteRoast}
               onChange={(e) => setFavoriteRoast(e.target.value)}
+              aria-label="Preferensi level sangrai"
               style={{
                 flex: 1,
                 height: 38,
@@ -124,16 +198,16 @@ const AccountModalContent: React.FC<{
                 fontSize: 13,
               }}
             >
-              <option value="Light Roast">Light Roast (Cerah & ringan)</option>
-              <option value="Medium Roast">Medium Roast (Seimbang & halus)</option>
-              <option value="Dark Roast">Dark Roast (Tebal & pekat)</option>
+              <option value="Light Roast">Light Roast (Cerah &amp; ringan)</option>
+              <option value="Medium Roast">Medium Roast (Seimbang &amp; halus)</option>
+              <option value="Dark Roast">Dark Roast (Tebal &amp; pekat)</option>
             </select>
             <button
               type="submit"
               className="btn-forest"
               style={{ height: 38, padding: '0 16px', fontSize: 13, borderRadius: 8 }}
             >
-              Simpan
+              Simpan Profil
             </button>
           </div>
         </form>
@@ -151,7 +225,7 @@ const AccountModalContent: React.FC<{
             }}
           >
             <Package size={16} color="var(--accent-forest)" />
-            <span>Riwayat & Lacak Pesanan ({orders.length})</span>
+            <span>Riwayat &amp; Lacak Pesanan ({orders.length})</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {orders.map((ord) => (
@@ -170,6 +244,8 @@ const AccountModalContent: React.FC<{
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     marginBottom: 6,
+                    gap: 8,
+                    flexWrap: 'wrap',
                   }}
                 >
                   <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-ink)' }}>
@@ -193,20 +269,58 @@ const AccountModalContent: React.FC<{
                   </span>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted-slate)' }}>
-                  {ord.items.map((i) => `${i.name} (${i.qty}x)`).join(' + ')}
+                  {ord.items
+                    .map((i) => `${i.name}${i.variant ? ` (${i.variant})` : ''} (${i.qty}x)`)
+                    .join(' + ')}
                 </div>
+                {ord.shippingAddress && (
+                  <div style={{ fontSize: 11.5, color: 'var(--muted-slate)', marginTop: 4 }}>
+                    Kirim ke: {ord.shippingAddress}
+                  </div>
+                )}
                 <div
                   style={{
-                    marginTop: 6,
+                    marginTop: 8,
                     fontSize: 12,
                     fontWeight: 600,
                     color: 'var(--accent-forest)',
                     display: 'flex',
                     justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 8,
                   }}
                 >
-                  <span>{ord.paymentMethod}</span>
-                  <span>Total: {formatRupiah(ord.total)}</span>
+                  <span>
+                    {ord.paymentMethod} · Total: {formatRupiah(ord.total)}
+                  </span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        reorderFromHistory(ord);
+                        navigate('/cart');
+                      }}
+                      className="btn-outline"
+                      style={{ height: 28, padding: '0 10px', fontSize: 11.5 }}
+                    >
+                      <RotateCcw size={12} />
+                      <span>Pesan Ulang</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openGeneralWhatsApp(
+                          `Halo Calanande, saya ingin menanyakan status Pesanan #${ord.id} (${formatRupiah(ord.total)}).`
+                        )
+                      }
+                      className="btn-outline"
+                      style={{ height: 28, padding: '0 10px', fontSize: 11.5 }}
+                    >
+                      <MessageCircle size={12} color="var(--accent-forest)" />
+                      <span>Cek via WA</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

@@ -2,7 +2,9 @@
   position: sticky;
   top: 0;
   z-index: 900;
-  background-color: var(--bg-ivory);
+  background-color: rgba(249, 246, 240, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -61,17 +63,36 @@
 }
 
 .nav-link {
+  position: relative;
   font-size: 14px;
   font-weight: 500;
   color: var(--muted-slate);
   transition: color 0.16s ease;
   white-space: nowrap;
+  padding: 6px 2px;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--accent-forest);
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
 }
 
 .nav-link:hover,
 .nav-link--active {
   color: var(--accent-forest);
   font-weight: 600;
+}
+
+.nav-link--active::after {
+  transform: scaleX(1);
 }
 
 .nav-actions {
@@ -129,34 +150,9 @@
   justify-content: center;
 }
 
-.nav-auth-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .nav-btn-masuk {
   height: 38px;
-  padding: 0 14px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border-hairline);
-  background-color: var(--raised-white);
-  color: var(--text-ink);
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: border-color 0.16s ease;
-}
-
-.nav-btn-masuk:hover {
-  border-color: var(--accent-forest);
-}
-
-.nav-btn-daftar {
-  height: 38px;
-  padding: 0 14px;
+  padding: 0 15px;
   border-radius: var(--r-pill);
   border: 1px solid var(--border-sage);
   background-color: var(--accent-soft-sage);
@@ -166,11 +162,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.nav-btn-daftar:hover {
+.nav-btn-masuk:hover {
   background-color: #d8e3db;
+  border-color: var(--accent-forest);
 }
 
 .nav-user-pill {
@@ -228,7 +225,7 @@
 }
 
 /* Tablet Layout (640px - 1023px) matching Board 10 */
-@media (max-width: 1120px) and (min-width: 640px) {
+@media (max-width: 1023px) and (min-width: 640px) {
   .site-nav__inner {
     height: var(--nav-h-tablet);
     padding: 0 20px;
@@ -261,12 +258,14 @@
   }
 
   .nav-search-btn {
-    display: none;
+    width: 34px;
+    height: 34px;
   }
 
   .nav-btn-masuk,
-  .nav-btn-daftar {
-    padding: 0 11px;
+  .nav-user-pill {
+    height: 34px;
+    padding: 0 12px;
     font-size: 12px;
   }
 
@@ -288,7 +287,13 @@
   }
 }
 
-@media (min-width: 1121px) {
+@media (max-width: 1160px) and (min-width: 1024px) {
+  .nav-links {
+    gap: 18px;
+  }
+}
+
+@media (min-width: 1024px) {
   .nav-tablet-label {
     display: none;
   }

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { PRODUCTS, type ProductCategory } from '../data/products';
@@ -8,11 +8,13 @@ import { ProductCard } from '../components/ProductCard';
 import './ShopPage.css';
 
 type FilterCat = 'all' | ProductCategory | 'alat';
+type SortMode = 'featured' | 'price-asc' | 'price-desc';
 
 export const ShopPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCat = (searchParams.get('cat') as FilterCat) || 'all';
   const query = searchParams.get('q') || '';
+  const [sortMode, setSortMode] = useState<SortMode>('featured');
 
   const handleCatChange = (cat: FilterCat) => {
     const next = new URLSearchParams(searchParams);
@@ -30,7 +32,7 @@ export const ShopPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PRODUCTS.filter((p) => {
+    const list = PRODUCTS.filter((p) => {
       const catMatch =
         activeCat === 'all'
           ? true
@@ -46,7 +48,14 @@ export const ShopPage: React.FC = () => {
         p.shopMeta.toLowerCase().includes(q)
       );
     });
-  }, [activeCat, query]);
+
+    if (sortMode === 'featured') return list;
+    return [...list].sort((a, b) => {
+      const pa = a.price ?? Number.MAX_SAFE_INTEGER;
+      const pb = b.price ?? Number.MAX_SAFE_INTEGER;
+      return sortMode === 'price-asc' ? pa - pb : pb - pa;
+    });
+  }, [activeCat, query, sortMode]);
 
   const pills: { id: FilterCat; label: string }[] = [
     { id: 'all', label: `Semua (${PRODUCTS.length})` },
@@ -82,31 +91,44 @@ export const ShopPage: React.FC = () => {
               ))}
             </div>
 
-            <div className="shop-search">
-              <Search size={14} color="var(--muted-slate)" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => handleQueryChange(e.target.value)}
-                placeholder="Cari kopi, tumbler, atau V60..."
-                aria-label="Cari produk di katalog"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => handleQueryChange('')}
-                  aria-label="Hapus pencarian"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    display: 'inline-flex',
-                    color: 'var(--muted-slate)',
-                  }}
-                >
-                  <X size={14} />
-                </button>
-              )}
+            <div className="shop-right-tools">
+              <div className="shop-search">
+                <Search size={14} color="var(--muted-slate)" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => handleQueryChange(e.target.value)}
+                  placeholder="Cari kopi, tumbler, atau V60..."
+                  aria-label="Cari produk di katalog"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => handleQueryChange('')}
+                    aria-label="Hapus pencarian"
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      display: 'inline-flex',
+                      color: 'var(--muted-slate)',
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              <select
+                className="shop-sort"
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as SortMode)}
+                aria-label="Urutkan produk"
+              >
+                <option value="featured">Urutan: Pilihan</option>
+                <option value="price-asc">Harga: Terendah</option>
+                <option value="price-desc">Harga: Tertinggi</option>
+              </select>
             </div>
           </div>
         </div>
@@ -114,6 +136,24 @@ export const ShopPage: React.FC = () => {
 
       <section className="shop-body">
         <div className="container">
+          <div className="shop-result-meta">
+            <span>
+              Menampilkan <strong>{filtered.length}</strong> dari {PRODUCTS.length} produk
+            </span>
+            {(activeCat !== 'all' || query) && (
+              <button
+                type="button"
+                className="shop-reset-link"
+                onClick={() => {
+                  setSearchParams({}, { replace: true });
+                  setSortMode('featured');
+                }}
+              >
+                Reset filter
+              </button>
+            )}
+          </div>
+
           {filtered.length === 0 ? (
             <div className="shop-empty">
               <h2 className="font-display" style={{ fontSize: 26, margin: '0 0 8px' }}>

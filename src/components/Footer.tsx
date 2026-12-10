@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SITE_CONFIG } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
+import { useStore } from '../context/useStore';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from './Icons';
 import './Footer.css';
 
@@ -135,21 +135,21 @@ export const Footer: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="footer-col__title">Akun &amp; Belanja</h3>
+                <h3 className="footer-col__title">Belanja &amp; Akun</h3>
                 <ul className="footer-col__list">
                   <li>
-                    <Link to="/login" className="footer-col__link">
-                      Masuk Akun
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/register" className="footer-col__link">
-                      Daftar Akun Baru
+                    <Link to="/shop" className="footer-col__link">
+                      Katalog Produk
                     </Link>
                   </li>
                   <li>
                     <Link to="/cart" className="footer-col__link">
                       Keranjang Belanja
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/login" className="footer-col__link">
+                      Masuk Akun
                     </Link>
                   </li>
                 </ul>

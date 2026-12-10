@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { PRODUCTS } from '../data/products';
 import { formatRupiah } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
-import { ProductPlaceholderIcon } from './Icons';
+import { useStore } from '../context/useStore';
+import { ProductVisual } from './ProductVisual';
 
 export const SearchModal: React.FC = () => {
   const { searchOpen, setSearchOpen } = useStore();
@@ -31,16 +31,22 @@ export const SearchModal: React.FC = () => {
       )
     : PRODUCTS;
 
+  const closeModal = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
+
   const goShopWithQuery = (e: React.FormEvent) => {
     e.preventDefault();
-    setSearchOpen(false);
-    navigate(q ? `/shop?q=${encodeURIComponent(query.trim())}` : '/shop');
+    const trimmed = query.trim();
+    closeModal();
+    navigate(trimmed ? `/shop?q=${encodeURIComponent(trimmed)}` : '/shop');
   };
 
   return (
     <div
       className="modal-backdrop"
-      onClick={() => setSearchOpen(false)}
+      onClick={closeModal}
       role="dialog"
       aria-modal="true"
       aria-label="Cari produk Calanande"
@@ -59,7 +65,7 @@ export const SearchModal: React.FC = () => {
           </span>
           <button
             type="button"
-            onClick={() => setSearchOpen(false)}
+            onClick={closeModal}
             aria-label="Tutup pencarian"
             style={{
               width: 32,
@@ -127,7 +133,7 @@ export const SearchModal: React.FC = () => {
                 key={p.id}
                 type="button"
                 onClick={() => {
-                  setSearchOpen(false);
+                  closeModal();
                   navigate(`/product/${p.slug}`);
                 }}
                 style={{
@@ -163,7 +169,7 @@ export const SearchModal: React.FC = () => {
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     ) : (
-                      <ProductPlaceholderIcon type={p.placeholderIcon} size={20} />
+                      <ProductVisual type={p.placeholderIcon} size="sm" />
                     )}
                   </div>
                   <div>

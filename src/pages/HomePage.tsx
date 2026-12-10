@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -14,10 +14,11 @@ import {
 } from 'lucide-react';
 import { PRODUCTS, SOCIAL_FEED } from '../data/products';
 import { SITE_CONFIG } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
+import { useStore } from '../context/useStore';
 import { ChannelChips } from '../components/ChannelChips';
-import { InstagramIcon, ProductPlaceholderIcon, TikTokIcon, WhatsAppIcon } from '../components/Icons';
+import { InstagramIcon, TikTokIcon, WhatsAppIcon } from '../components/Icons';
 import { ProductCard } from '../components/ProductCard';
+import { ProductVisual } from '../components/ProductVisual';
 import './HomePage.css';
 
 export const HomePage: React.FC = () => {
@@ -25,16 +26,36 @@ export const HomePage: React.FC = () => {
   const { openGeneralWhatsApp } = useStore();
   const [heroTab, setHeroTab] = useState<'semua' | 'kopi' | 'baru'>('semua');
   const [slideIndex, setSlideIndex] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
   const [mobileQuery, setMobileQuery] = useState('');
 
+  useEffect(() => {
+    if (carouselPaused) return;
+    const id = window.setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % 3);
+    }, 6500);
+    return () => window.clearInterval(id);
+  }, [carouselPaused]);
+
+  const kopiSeduhCount = PRODUCTS.filter(
+    (p) => p.category === 'kopi' || p.category === 'filter' || p.category === 'storage'
+  ).length;
+  const baruCount = PRODUCTS.filter((p) => Boolean(p.isNew)).length;
+
   const filteredHomeProducts = PRODUCTS.filter((p) => {
-    if (heroTab === 'kopi') return p.category === 'kopi' || p.category === 'filter' || p.category === 'storage';
+    if (heroTab === 'kopi') {
+      return p.category === 'kopi' || p.category === 'filter' || p.category === 'storage';
+    }
     if (heroTab === 'baru') return Boolean(p.isNew);
     return true;
   });
 
-  const handleHeroTabClick = (tab: 'semua' | 'kopi' | 'baru') => {
+  const handleHeroTabClick = (tab: 'semua' | 'kopi' | 'baru', scrollToCollection = false) => {
     setHeroTab(tab);
+    if (scrollToCollection) {
+      const el = document.getElementById('koleksi');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const nextSlide = () => setSlideIndex((prev) => (prev + 1) % 3);
@@ -86,18 +107,21 @@ export const HomePage: React.FC = () => {
       sub: 'Tumbler 500ml (Rp 47.000) & Mug 200ml',
       cat: 'drinkware',
       icon: 'cup-soda' as const,
+      badgeLabel: 'Drinkware',
     },
     {
       title: 'Paper Filter\nV60 01 & 02',
       sub: 'Rp 22.500 – Rp 25.000 · Seduhan Jernih',
       cat: 'filter',
       icon: 'list-filter' as const,
+      badgeLabel: 'Alat Seduh',
     },
     {
       title: 'Toples Kopi\nCalanande 680ml',
       sub: 'Rp 60.000 · Menjaga Aroma Kopi',
       cat: 'storage',
       icon: 'package' as const,
+      badgeLabel: 'Storage',
     },
   ];
 
@@ -115,31 +139,35 @@ export const HomePage: React.FC = () => {
                 role="tab"
                 aria-selected={heroTab === 'semua'}
                 className={`hero-tab ${heroTab === 'semua' ? 'hero-tab--active' : ''}`}
-                onClick={() => handleHeroTabClick('semua')}
+                onClick={() => handleHeroTabClick('semua', true)}
               >
-                Semua
+                Semua ({PRODUCTS.length})
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={heroTab === 'kopi'}
                 className={`hero-tab ${heroTab === 'kopi' ? 'hero-tab--active' : ''}`}
-                onClick={() => handleHeroTabClick('kopi')}
+                onClick={() => handleHeroTabClick('kopi', true)}
               >
-                Kopi &amp; Seduh
+                Kopi &amp; Seduh ({kopiSeduhCount})
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={heroTab === 'baru'}
                 className={`hero-tab ${heroTab === 'baru' ? 'hero-tab--active' : ''}`}
-                onClick={() => handleHeroTabClick('baru')}
+                onClick={() => handleHeroTabClick('baru', true)}
               >
-                Produk Baru
+                Produk Baru ({baruCount})
               </button>
             </div>
 
-            <div className={`hero-banner ${slideIndex !== 0 ? 'hero-banner--dark' : ''}`}>
+            <div
+              className={`hero-banner ${slideIndex !== 0 ? 'hero-banner--dark' : ''}`}
+              onMouseEnter={() => setCarouselPaused(true)}
+              onMouseLeave={() => setCarouselPaused(false)}
+            >
               {slideIndex === 0 && (
                 <>
                   <img
@@ -305,11 +333,42 @@ export const HomePage: React.FC = () => {
         <section className="home-collection" id="koleksi">
           <div className="container">
             <div className="collection-header">
-              <h2 className="home-section-heading">
-                Temukan koleksi kopi &amp; alat seduh
-                <br />
-                untuk setiap momen.
-              </h2>
+              <div>
+                <h2 className="home-section-heading">
+                  Temukan koleksi kopi &amp; alat seduh
+                  <br />
+                  untuk setiap momen.
+                </h2>
+                <div className="collection-filter-row" role="tablist" aria-label="Filter produk koleksi">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroTab === 'semua'}
+                    className={`hero-tab ${heroTab === 'semua' ? 'hero-tab--active' : ''}`}
+                    onClick={() => setHeroTab('semua')}
+                  >
+                    Semua ({PRODUCTS.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroTab === 'kopi'}
+                    className={`hero-tab ${heroTab === 'kopi' ? 'hero-tab--active' : ''}`}
+                    onClick={() => setHeroTab('kopi')}
+                  >
+                    Kopi &amp; Seduh ({kopiSeduhCount})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroTab === 'baru'}
+                    className={`hero-tab ${heroTab === 'baru' ? 'hero-tab--active' : ''}`}
+                    onClick={() => setHeroTab('baru')}
+                  >
+                    Produk Baru ({baruCount})
+                  </button>
+                </div>
+              </div>
               <Link to="/shop" className="more-collections-btn">
                 <span>Lihat Semua Koleksi</span>
                 <ArrowRight size={14} />
@@ -379,8 +438,7 @@ export const HomePage: React.FC = () => {
                     </div>
                   ) : (
                     <div className="cat-card__tile cat-card__tile--icon">
-                      <ProductPlaceholderIcon type={cat.icon} size={36} />
-                      <span>Menunggu Foto</span>
+                      <ProductVisual type={cat.icon} size="md" theme="dark" />
                     </div>
                   )}
                 </Link>
@@ -511,7 +569,7 @@ export const HomePage: React.FC = () => {
         </section>
       </div>
 
-      {/* ==================== TABLET VIEW (640px - 1023px) matching Board 10 ==================== */}
+      {/* ==================== TABLET VIEW (640px - 1023px) ==================== */}
       <div className="only-tablet">
         <section className="home-tablet-hero">
           <div className="tablet-hero__backdrop">
@@ -546,11 +604,11 @@ export const HomePage: React.FC = () => {
             </Link>
           </div>
           <div className="tablet-products__grid">
-            {PRODUCTS.slice(0, 4).map((product) => (
+            {PRODUCTS.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
-                variant="inline-wa"
+                variant="inline-cart"
                 metaText={product.mobileMeta}
               />
             ))}
@@ -558,7 +616,7 @@ export const HomePage: React.FC = () => {
         </section>
       </div>
 
-      {/* ==================== MOBILE VIEW (<=639px) matching Board 04 ==================== */}
+      {/* ==================== MOBILE VIEW (<=639px) ==================== */}
       <div className="only-mobile">
         <section className="home-mobile-hero">
           <form onSubmit={handleMobileSearchSubmit} className="m-search-box">
@@ -618,13 +676,13 @@ export const HomePage: React.FC = () => {
               <ProductCard
                 key={product.id}
                 product={product}
-                variant="inline-wa"
+                variant="inline-cart"
                 metaText={product.mobileMeta}
               />
             ))}
           </div>
           <Link to="/shop" className="m-more-skus-pill">
-            + Lihat Paper Filter V60 01/02 &amp; Toples 680ml
+            + Lihat Semua {PRODUCTS.length} Produk &amp; Alat Seduh
           </Link>
         </section>
 

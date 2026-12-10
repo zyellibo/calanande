@@ -1,6 +1,6 @@
 import React from 'react';
 import { SITE_CONFIG } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
+import { useStore } from '../context/useStore';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from './Icons';
 
 interface ChannelChipsProps {
