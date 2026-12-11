@@ -1,0 +1,374 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.625rem;
+  color-scheme: light;
+
+  /* Calanande Tiga Lapis Kedalaman (Warm Ivory · Surface Stone · Raised White) */
+  --background: oklch(0.973 0.01 85);
+  --surface: oklch(0.935 0.014 82);
+  --surface-raised: oklch(1 0 0);
+  --surface-overlay: oklch(0.99 0.005 85);
+
+  /* Text */
+  --foreground: oklch(0.24 0.028 152);
+  --foreground-muted: oklch(0.47 0.018 148);
+  --foreground-subtle: oklch(0.58 0.015 148);
+
+  /* Border */
+  --border: oklch(0.875 0.016 82);
+  --border-strong: oklch(0.81 0.02 82);
+  --input: oklch(0.875 0.016 82);
+
+  /* Primary — Calanande Forest Green */
+  --primary: oklch(0.285 0.048 154);
+  --primary-hover: oklch(0.34 0.052 154);
+  --primary-active: oklch(0.23 0.04 154);
+  --primary-foreground: oklch(0.973 0.01 85);
+  --primary-subtle: oklch(0.935 0.015 145);
+  --primary-glow: oklch(0.285 0.048 154 / 0.16);
+
+  /* Calanande Heritage Accent & Channel Tokens */
+  --forest-deep: oklch(0.23 0.032 152);
+  --soft-sage: oklch(0.935 0.015 145);
+  --border-sage: oklch(0.86 0.018 145);
+  --gold-heritage: oklch(0.67 0.115 84);
+  --gold-warm-bg: oklch(0.905 0.024 80);
+  --gold-meta: oklch(0.51 0.085 80);
+  --gold-bright-top: oklch(0.91 0.16 95);
+  --gold-bright-bot: oklch(0.8 0.165 82);
+  --footer-dark: oklch(0.245 0.03 152);
+  --footer-text-light: oklch(0.915 0.01 148);
+  --footer-text-muted: oklch(0.805 0.014 148);
+  --wa-green: oklch(0.755 0.19 148);
+  --ig-pink: oklch(0.59 0.21 6);
+
+  /* Destructive */
+  --destructive: oklch(0.53 0.21 27);
+  --destructive-hover: oklch(0.47 0.21 27);
+  --destructive-foreground: oklch(0.985 0.004 27);
+  --destructive-subtle: oklch(0.53 0.21 27 / 0.1);
+
+  /* Success */
+  --success: oklch(0.55 0.155 154);
+  --success-hover: oklch(0.49 0.15 154);
+  --success-foreground: oklch(0.985 0.004 154);
+  --success-subtle: oklch(0.55 0.155 154 / 0.1);
+
+  /* Warning */
+  --warning: oklch(0.72 0.16 78);
+  --warning-hover: oklch(0.66 0.16 78);
+  --warning-foreground: oklch(0.24 0.028 152);
+  --warning-subtle: oklch(0.72 0.16 78 / 0.14);
+
+  /* shadcn/ui semantic surfaces */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.028 152);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.028 152);
+  --secondary: oklch(0.935 0.015 145);
+  --secondary-foreground: oklch(0.285 0.048 154);
+  --muted: oklch(0.935 0.014 82);
+  --muted-foreground: oklch(0.47 0.018 148);
+  --accent: oklch(0.935 0.015 145);
+  --accent-foreground: oklch(0.285 0.048 154);
+  --ring: oklch(0.285 0.048 154);
+
+  /* Charts */
+  --chart-1: oklch(0.285 0.048 154);
+  --chart-2: oklch(0.67 0.115 84);
+  --chart-3: oklch(0.55 0.155 154);
+  --chart-4: oklch(0.51 0.085 80);
+  --chart-5: oklch(0.47 0.018 148);
+
+  /* Sidebar */
+  --sidebar: oklch(0.935 0.014 82);
+  --sidebar-foreground: oklch(0.24 0.028 152);
+  --sidebar-primary: oklch(0.285 0.048 154);
+  --sidebar-primary-foreground: oklch(0.973 0.01 85);
+  --sidebar-accent: oklch(0.935 0.015 145);
+  --sidebar-accent-foreground: oklch(0.285 0.048 154);
+  --sidebar-border: oklch(0.875 0.016 82);
+  --sidebar-ring: oklch(0.285 0.048 154);
+}
+
+@theme inline {
+  /* Typography */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'Cascadia Code', monospace;
+
+  /* Surface */
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
+
+  /* Text */
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-foreground-subtle: var(--foreground-subtle);
+
+  /* Border & Input */
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Primary */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-glow: var(--primary-glow);
+
+  /* Brand Semantic Colors */
+  --color-forest-deep: var(--forest-deep);
+  --color-sage: var(--soft-sage);
+  --color-border-sage: var(--border-sage);
+  --color-gold: var(--gold-heritage);
+  --color-gold-warm: var(--gold-warm-bg);
+  --color-gold-meta: var(--gold-meta);
+  --color-gold-bright-top: var(--gold-bright-top);
+  --color-gold-bright-bot: var(--gold-bright-bot);
+  --color-footer-dark: var(--footer-dark);
+  --color-footer-light: var(--footer-text-light);
+  --color-footer-muted: var(--footer-text-muted);
+  --color-wa: var(--wa-green);
+  --color-ig: var(--ig-pink);
+
+  /* Destructive */
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-subtle: var(--destructive-subtle);
+
+  /* Success */
+  --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-subtle: var(--success-subtle);
+
+  /* Warning */
+  --color-warning: var(--warning);
+  --color-warning-hover: var(--warning-hover);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-subtle: var(--warning-subtle);
+
+  /* shadcn/ui Semantic Aliases */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  /* Charts */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radius */
+  --radius-xs: 0.25rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-full: 9999px;
+}
+
+/* ─── Base Styles ─────────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-subtle);
+    color: var(--color-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* ─── CMS Rich Text ───────────────────────────────────────────── */
+@layer components {
+  .prose-cms {
+    color: var(--color-foreground-muted);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+  }
+  .prose-cms > * + * {
+    margin-top: 1.1em;
+  }
+  .prose-cms :is(h2, h3, h4) {
+    margin-top: 1.8em;
+    color: var(--color-foreground);
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .prose-cms h2 {
+    font-size: 1.75rem;
+  }
+  .prose-cms h3 {
+    font-size: 1.35rem;
+  }
+  .prose-cms :is(h2, h3, h4):first-child {
+    margin-top: 0;
+  }
+  .prose-cms a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose-cms strong {
+    color: var(--color-foreground);
+    font-weight: 600;
+  }
+  .prose-cms :is(ul, ol) {
+    padding-left: 1.25em;
+  }
+  .prose-cms ul {
+    list-style: disc;
+  }
+  .prose-cms ol {
+    list-style: decimal;
+  }
+  .prose-cms li + li {
+    margin-top: 0.35em;
+  }
+  .prose-cms blockquote {
+    border-left: 2px solid var(--color-primary);
+    padding-left: 1em;
+    color: var(--color-foreground);
+    font-style: italic;
+  }
+  .prose-cms hr {
+    border-color: var(--color-border);
+  }
+}
+
+/* ─── Custom Utilities ────────────────────────────────────────── */
+@layer utilities {
+  .container-page {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .glow-primary {
+    box-shadow:
+      0 0 0 1px var(--color-primary-subtle),
+      0 0 20px var(--color-primary-glow),
+      0 0 40px var(--color-primary-subtle);
+  }
+
+  .border-gradient {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--color-card), var(--color-card)) padding-box,
+      linear-gradient(135deg, var(--color-primary), var(--color-gold)) border-box;
+  }
+
+  .calanande-promo-cta {
+    background: linear-gradient(
+      180deg,
+      var(--color-gold-bright-top) 0%,
+      var(--color-gold-bright-bot) 100%
+    );
+  }
+
+  .calanande-hero-seam {
+    background: linear-gradient(
+      90deg,
+      var(--color-primary) 0%,
+      oklch(0.285 0.048 154 / 0.92) 45%,
+      oklch(0.285 0.048 154 / 0) 100%
+    );
+  }
+
+  .calanande-hero-grad {
+    background: linear-gradient(
+      90deg,
+      oklch(0.285 0.048 154 / 0.96) 0%,
+      oklch(0.285 0.048 154 / 0.85) 48%,
+      oklch(0.285 0.048 154 / 0.1) 100%
+    );
+  }
+
+  .calanande-feed-grad {
+    background: linear-gradient(
+      180deg,
+      oklch(0.24 0.028 152 / 0.12) 0%,
+      oklch(0.24 0.028 152 / 0.45) 55%,
+      oklch(0.24 0.028 152 / 0.92) 100%
+    );
+  }
+
+  .calanande-cat-card {
+    background: linear-gradient(
+      135deg,
+      var(--color-primary-hover) 0%,
+      var(--color-forest-deep) 100%
+    );
+  }
+
+  .calanande-gusset-bg {
+    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-border) 100%);
+  }
+}
