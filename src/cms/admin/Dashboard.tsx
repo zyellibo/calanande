@@ -61,6 +61,8 @@ export async function Dashboard({ payload, user }: Props) {
 
   const canViewPages = canAccess(actor, 'pages', 'view');
   const canCreatePages = canAccess(actor, 'pages', 'create');
+  const canViewProducts = canAccess(actor, 'products', 'view');
+  const canCreateProducts = canAccess(actor, 'products', 'create');
   const canViewMedia = canAccess(actor, 'media', 'view');
   const canCreateMedia = canAccess(actor, 'media', 'create');
   const canViewUsers = canAccess(actor, 'users', 'view');
@@ -70,6 +72,7 @@ export async function Dashboard({ payload, user }: Props) {
   const canEditHeader = canAccess(actor, 'header', 'edit');
 
   const pageScope = scopeWhere(actor, 'pages', 'view', 'createdBy');
+  const productScope = scopeWhere(actor, 'products', 'view', 'createdBy');
   const mediaScope = scopeWhere(actor, 'media', 'view', 'createdBy');
 
   const pageWhere = (status: 'published' | 'draft'): Where => {
@@ -80,6 +83,7 @@ export async function Dashboard({ payload, user }: Props) {
   const [
     published,
     drafts,
+    productsCount,
     media,
     usersCount,
     rolesCount,
@@ -93,6 +97,12 @@ export async function Dashboard({ payload, user }: Props) {
       : Promise.resolve({ totalDocs: 0 }),
     canViewPages
       ? payload.count({ collection: 'pages', where: pageWhere('draft') })
+      : Promise.resolve({ totalDocs: 0 }),
+    canViewProducts
+      ? payload.count({
+          collection: 'products',
+          ...(typeof productScope === 'object' ? { where: productScope as Where } : {}),
+        })
       : Promise.resolve({ totalDocs: 0 }),
     canViewMedia
       ? payload.count({
@@ -167,6 +177,15 @@ export async function Dashboard({ payload, user }: Props) {
           },
         ]
       : []),
+    ...(canViewProducts
+      ? [
+          {
+            label: 'Products',
+            count: productsCount.totalDocs,
+            href: '/admin/collections/products',
+          },
+        ]
+      : []),
     ...(canViewMedia
       ? [{ label: 'Media R2', count: media.totalDocs, href: '/admin/collections/media' }]
       : []),
@@ -196,6 +215,24 @@ export async function Dashboard({ payload, user }: Props) {
       : []),
     ...(canCreatePages
       ? [{ label: 'New page', hint: 'Build from blocks', href: '/admin/collections/pages/create' }]
+      : []),
+    ...(canViewProducts
+      ? [
+          {
+            label: 'Products catalog',
+            hint: 'Coffee & brew gear',
+            href: '/admin/collections/products',
+          },
+        ]
+      : []),
+    ...(canCreateProducts
+      ? [
+          {
+            label: 'New product',
+            hint: 'Add SKU to catalog',
+            href: '/admin/collections/products/create',
+          },
+        ]
       : []),
     ...(canCreateMedia
       ? [{ label: 'Upload media', hint: 'Media library', href: '/admin/collections/media/create' }]
